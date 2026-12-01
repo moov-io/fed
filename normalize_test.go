@@ -24,6 +24,16 @@ func TestNormalize(t *testing.T) {
 		{input: "SUNTRUST BANK/ SKYLIGHT", expected: "SunTrust"},
 		{input: "TD BANK NA (PC)", expected: "TD Bank"},
 		{input: "WELLS FARGO BANK, N.A.", expected: "Wells Fargo"},
+		{input: "US BANK NA (LAMORINDA NB)", expected: "US Bank"},
+		// names that contain a big bank's name but belong to other banks
+		{input: "SYNOVUS BANK", expected: "SYNOVUS BANK"},
+		{input: "FIRST US BANK", expected: "FIRST US BANK"},
+		{input: "COLUMBUS BANK & TRUST COMPANY", expected: "COLUMBUS BANK & TRUST COMPANY"},
+		{input: "AMERICAN PLUS BANK, NA", expected: "AMERICAN PLUS BANK NA"},
+		{input: "FIRST NATIONAL BANK OF AMERICA", expected: "FIRST NATIONAL BANK OF AMERICA"},
+		{input: "TERRITORIAL BANK OF AMERICAN SAMOA", expected: "TERRITORIAL BANK OF AMERICAN SAMOA"},
+		{input: "FIRST FIDELITY BANK", expected: "FIRST FIDELITY BANK"},
+		{input: "BANK OF AMERICAN FORK", expected: "BANK OF AMERICAN FORK"},
 	}
 	for i := range cases {
 		output := Normalize(cases[i].input)

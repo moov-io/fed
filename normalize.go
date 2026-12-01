@@ -7,6 +7,8 @@ package fed
 import (
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 var (
@@ -49,11 +51,23 @@ var (
 
 func Normalize(name string) string {
 	for sub, answer := range nameReplacements {
-		if strings.Contains(name, sub) {
+		if startsWithName(name, sub) {
 			return answer
 		}
 	}
 	return RemoveDuplicatedSpaces(StripSymbols(StripWaste(name)))
+}
+
+// startsWithName reports whether name begins with the whole name sub. Other banks have names
+// that contain one of the big banks' names, such as 'SYNOVUS BANK' or 'FIRST US BANK' (US BANK),
+// and keep their own names.
+func startsWithName(name, sub string) bool {
+	rest, ok := strings.CutPrefix(strings.TrimSpace(name), sub)
+	if !ok {
+		return false
+	}
+	next, _ := utf8.DecodeRuneInString(rest)
+	return rest == "" || (!unicode.IsLetter(next) && !unicode.IsDigit(next))
 }
 
 func StripSymbols(name string) string {
