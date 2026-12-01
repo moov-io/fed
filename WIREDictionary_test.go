@@ -340,6 +340,26 @@ func TestWIREFinancialInstitutionSearch__Examples(t *testing.T) {
 	}
 }
 
+// TestWIREFinancialInstitutionSearch__NamesContainingBigBankNames searches for banks whose names
+// contain a big bank's name, such as SYNOVUS BANK (US BANK).
+func TestWIREFinancialInstitutionSearch__NamesContainingBigBankNames(t *testing.T) {
+	_, plainDict := loadTestWireFiles(t)
+
+	names := []string{
+		"SYNOVUS BANK",
+		"FIRST US BANK",
+		"OPUS BANK",
+		"PEGASUS BANK",
+		"COLUMBUS BANK AND TRUST COMPANY",
+	}
+	for _, name := range names {
+		results := plainDict.FinancialInstitutionSearch(name, 1)
+		require.Len(t, results, 1, name)
+		require.Equal(t, name, results[0].CustomerName)
+		require.Equal(t, name, results[0].CleanName)
+	}
+}
+
 // TestWIREFinancialInstitutionSearch tests search string `First Bank`
 func TestWIREFinancialInstitutionSearch(t *testing.T) {
 	jsonDict, plainDict := loadTestWireFiles(t)

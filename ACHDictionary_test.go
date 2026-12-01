@@ -371,6 +371,28 @@ func TestACHFinancialInstitutionSearch__Examples(t *testing.T) {
 	}
 }
 
+// TestACHFinancialInstitutionSearch__NamesContainingBigBankNames searches for banks whose names
+// contain a big bank's name, such as SYNOVUS BANK (US BANK).
+func TestACHFinancialInstitutionSearch__NamesContainingBigBankNames(t *testing.T) {
+	_, plainDict := loadTestACHFiles(t)
+
+	names := []string{
+		"SYNOVUS BANK",
+		"FIRST US BANK",
+		"OPUS BANK",
+		"PEGASUS BANK",
+		"COLUMBUS BANK & TRUST COMPANY",
+		"TERRITORIAL BANK OF AMERICAN SAMOA",
+		"FIRST FIDELITY BANK",
+	}
+	for _, name := range names {
+		results := plainDict.FinancialInstitutionSearch(name, 1)
+		require.Len(t, results, 1, name)
+		require.Equal(t, name, results[0].CustomerName)
+		require.Equal(t, name, results[0].CleanName)
+	}
+}
+
 // TestACHFinancialInstitutionSearch tests search string `First Bank`
 func TestACHFinancialInstitutionSearch(t *testing.T) {
 	jsonDict, plainDict := loadTestACHFiles(t)
