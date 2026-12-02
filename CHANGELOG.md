@@ -1,3 +1,13 @@
+## v0.16.2 (Released 2026-12-02)
+
+BUG FIXES
+
+- Keep the clean names of banks whose names contain the name of a big bank (#504)
+
+BUILD
+
+- Update the Go dependencies to their latest versions, including moov-io/base v0.68.4
+
 ## v0.16.1 (Released 2026-11-23)
 
 IMPROVEMENTS
