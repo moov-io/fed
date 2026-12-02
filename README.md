@@ -361,11 +361,11 @@ This project uses [Go Modules](https://go.dev/blog/using-go-modules) and Go v1.2
 
 ### Releasing
 
-To make a release of fed simply open a pull request with `CHANGELOG.md` and `version.go` updated with the next version number and details. You'll also need to push the tag (i.e. `git push origin v1.0.0`) to origin in order for CI to make the release.
+To make a release of fed simply open a pull request with `CHANGELOG.md` updated with the next version number and details. You'll also need to push the tag (i.e. `git push origin v1.0.0`) to origin in order for CI to make the release. The build reads the version from the git tag, so you do not edit `version.go`.
 
 ### Testing
 
-We maintain a comprehensive suite of unit tests and recommend table-driven testing when a particular function warrants several very similar test cases. To run all test files in the current directory, use `go test`. Current releases are built from the `Version` const in `version.go`; `make dist` does not inject the version with ldflags, so bump the const when cutting a release.
+We maintain a comprehensive suite of unit tests and recommend table-driven testing when a particular function warrants several very similar test cases. To run all test files in the current directory, use `go test`. Release builds set `fed.Version` from the git tag with ldflags, so `version.go` does not change at release time. A build without a tag reports `dev`.
 
 ## Related projects
 As part of Moov's initiative to offer open source fintech infrastructure, we have a large collection of active projects you may find useful:

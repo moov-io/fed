@@ -1,5 +1,7 @@
 PLATFORM=$(shell uname -s | tr '[:upper:]' '[:lower:]')
-VERSION := $(shell grep -Eo '(v[0-9]+[\.][0-9]+[\.][0-9]+(-[a-zA-Z0-9]*)?)' version.go)
+ifndef VERSION
+	VERSION := $(shell git describe --tags --abbrev=0 2>/dev/null || echo dev)
+endif
 ifndef ARCH
 ARCH=$(shell uname -m)
 endif
@@ -14,9 +16,9 @@ endif
 
 build:
 # main FED binary
-	CGO_ENABLED=0 go build -o ./bin/server github.com/moov-io/fed/cmd/server
+	CGO_ENABLED=0 go build -ldflags "-X github.com/moov-io/fed.Version=$(VERSION)" -o ./bin/server github.com/moov-io/fed/cmd/server
 # fedtest binary
-	CGO_ENABLED=0 go build -o bin/fedtest ./cmd/fedtest
+	CGO_ENABLED=0 go build -ldflags "-X github.com/moov-io/fed.Version=$(VERSION)" -o bin/fedtest ./cmd/fedtest
 
 .PHONY: check
 check:
@@ -53,9 +55,9 @@ endif
 
 dist: clean client build
 ifeq ($(OS),Windows_NT)
-	CGO_ENABLED=1 GOOS=windows go build -o bin/fed.exe github.com/moov-io/fed/cmd/server
+	CGO_ENABLED=1 GOOS=windows go build -ldflags "-X github.com/moov-io/fed.Version=$(VERSION)" -o bin/fed.exe github.com/moov-io/fed/cmd/server
 else
-	CGO_ENABLED=1 GOOS=$(PLATFORM) go build -o bin/fed-$(PLATFORM)-amd64 github.com/moov-io/fed/cmd/server
+	CGO_ENABLED=1 GOOS=$(PLATFORM) go build -ldflags "-X github.com/moov-io/fed.Version=$(VERSION)" -o bin/fed-$(PLATFORM)-amd64 github.com/moov-io/fed/cmd/server
 endif
 
 # Buildx on GitHub-hosted runners attaches provenance attestations by default.
@@ -74,7 +76,7 @@ docker: clean docker-hub docker-openshift docker-fedtest
 
 .PHONY: docker-hub docker-hub-push docker-hub-manifest
 docker-hub:
-	docker build --pull ${DOCKER_BUILD_FLAGS} -t moov/fed:$(VERSION).$(ARCH) -f Dockerfile .
+	docker build --pull ${DOCKER_BUILD_FLAGS} --build-arg VERSION=$(VERSION) -t moov/fed:$(VERSION).$(ARCH) -f Dockerfile .
 
 docker-hub-push:
 	docker push moov/fed:$(VERSION).$(ARCH)
@@ -104,7 +106,7 @@ docker-openshift-manifest:
 
 .PHONY: docker-fedtest docker-fedtest-push docker-fedtest-manifest
 docker-fedtest:
-	docker build --pull ${DOCKER_BUILD_FLAGS} -t moov/fedtest:$(VERSION).$(ARCH) -f Dockerfile-fedtest .
+	docker build --pull ${DOCKER_BUILD_FLAGS} --build-arg VERSION=$(VERSION) -t moov/fedtest:$(VERSION).$(ARCH) -f Dockerfile-fedtest .
 
 docker-fedtest-push:
 	docker push moov/fedtest:$(VERSION).$(ARCH)
@@ -129,7 +131,6 @@ test-integration: clean-integration
 release: docker AUTHORS
 	go vet ./...
 	go test -coverprofile=cover-$(VERSION).out ./...
-	git tag -f $(VERSION)
 
 .PHONY: cover-test cover-web
 cover-test:

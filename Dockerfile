@@ -2,7 +2,8 @@ FROM golang:1.27 as builder
 WORKDIR /go/src/github.com/moov-io/fed
 RUN apt-get update && apt-get install make gcc g++
 COPY . .
-RUN make build
+ARG VERSION=dev
+RUN make build VERSION=${VERSION}
 RUN useradd --shell /bin/false moov
 
 FROM scratch
