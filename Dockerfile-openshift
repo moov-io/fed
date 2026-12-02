@@ -10,7 +10,8 @@ COPY ./data ./data
 COPY ./pkg ./pkg
 COPY ./webui ./webui
 COPY makefile makefile
-RUN make build
+ARG VERSION=dev
+RUN make build VERSION=${VERSION}
 
 FROM registry.access.redhat.com/ubi9/ubi-minimal
 

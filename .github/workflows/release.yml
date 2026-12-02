@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  VERSION: ${{ github.ref_name }}
+
 jobs:
   testing:
     name: Testing
