@@ -1,3 +1,9 @@
+## v0.16.3 (Released 2026-12-02)
+
+BUILD
+
+- Set `Version` in version.go to v0.16.3. In v0.16.2, version.go still had v0.16.1, so the release build used the wrong version for its Docker images and binaries. This release replaces v0.16.2.
+
 ## v0.16.2 (Released 2026-12-02)
 
 BUG FIXES
