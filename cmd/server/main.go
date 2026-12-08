@@ -77,9 +77,8 @@ func main() {
 		Addr:    *httpAddr,
 		Handler: router,
 		TLSConfig: &tls.Config{
-			InsecureSkipVerify:       false,
-			PreferServerCipherSuites: true,
-			MinVersion:               tls.VersionTLS12,
+			InsecureSkipVerify: false,
+			MinVersion:         tls.VersionTLS12,
 		},
 		ReadTimeout:       readTimeout,
 		ReadHeaderTimeout: readTimeout,
