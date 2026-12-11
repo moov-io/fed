@@ -284,6 +284,38 @@ func TestSearcher_ACHFind(t *testing.T) {
 	}
 }
 
+func TestSearcher_ACHFindFiltersBeforeLimit(t *testing.T) {
+	s := searcher{}
+	if err := s.helperLoadFEDACHFile(t); err != nil {
+		t.Fatal(err)
+	}
+
+	// 161 names match FARMERS and 7 of those banks are in OH, but only one of them
+	// is among the 100 best name matches.
+	req := fedSearchRequest{Name: "FARMERS", State: "OH"}
+
+	achP, err := s.ACHFind(softResultsLimit, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(achP) != 7 {
+		t.Errorf("found %d participants, expected 7", len(achP))
+	}
+	for _, p := range achP {
+		if p.State != "OH" {
+			t.Errorf("State=%s", p.State)
+		}
+	}
+
+	achP, err = s.ACHFind(3, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(achP) != 3 {
+		t.Errorf("found %d participants, expected the limit of 3", len(achP))
+	}
+}
+
 // TestSearch__fedwireSearchRequest
 func TestSearch__fedwireSearchRequest(t *testing.T) {
 	u, _ := url.Parse("https://moov.io/fed/wire/search?name=MIDWest&routingNumber=091905114&state=IA&city=IOWA City")
@@ -477,6 +509,38 @@ func TestSearcher_WIREFind(t *testing.T) {
 		if !strings.Contains(p.State, "IA") {
 			t.Errorf("State=%s", p.State)
 		}
+	}
+}
+
+func TestSearcher_WIREFindFiltersBeforeLimit(t *testing.T) {
+	s := searcher{}
+	if err := s.helperLoadFEDWIREFile(t); err != nil {
+		t.Fatal(err)
+	}
+
+	// 443 names match FIRST NATIONAL BANK and 9 of those banks are in PA, but none
+	// of them are among the 100 best name matches.
+	req := fedSearchRequest{Name: "FIRST NATIONAL BANK", State: "PA"}
+
+	wireP, err := s.WIREFind(softResultsLimit, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(wireP) != 9 {
+		t.Errorf("found %d participants, expected 9", len(wireP))
+	}
+	for _, p := range wireP {
+		if p.State != "PA" {
+			t.Errorf("State=%s", p.State)
+		}
+	}
+
+	wireP, err = s.WIREFind(3, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(wireP) != 3 {
+		t.Errorf("found %d participants, expected the limit of 3", len(wireP))
 	}
 }
 
