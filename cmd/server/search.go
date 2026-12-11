@@ -173,7 +173,8 @@ func (s *searcher) ACHFind(limit int, req fedSearchRequest) ([]*fed.ACHParticipa
 	defer s.RUnlock()
 	var err error
 
-	out := s.ACHDictionary.FinancialInstitutionSearch(req.Name, limit)
+	// Filter all of the name matches and apply the limit afterwards
+	out := s.ACHDictionary.FinancialInstitutionSearch(req.Name, len(s.ACHDictionary.ACHParticipants))
 	if req.RoutingNumber != "" {
 		out, err = s.ACHDictionary.ACHParticipantRoutingNumberFilter(out, req.RoutingNumber)
 		if err != nil {
@@ -189,7 +190,7 @@ func (s *searcher) ACHFind(limit int, req fedSearchRequest) ([]*fed.ACHParticipa
 	if req.PostalCode != "" {
 		out = s.ACHDictionary.ACHParticipantPostalCodeFilter(out, req.PostalCode)
 	}
-	return out, nil
+	return achLimit(out, limit), nil
 }
 
 // WIRE Searches
@@ -238,7 +239,9 @@ func (s *searcher) WIREFind(limit int, req fedSearchRequest) ([]*fed.WIREPartici
 	s.RLock()
 	defer s.RUnlock()
 	var err error
-	fi := s.WIREDictionary.FinancialInstitutionSearch(req.Name, limit)
+
+	// Filter all of the name matches and apply the limit afterwards
+	fi := s.WIREDictionary.FinancialInstitutionSearch(req.Name, len(s.WIREDictionary.WIREParticipants))
 
 	if req.RoutingNumber != "" {
 		fi, err = s.WIREDictionary.WIREParticipantRoutingNumberFilter(fi, req.RoutingNumber)
