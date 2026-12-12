@@ -569,3 +569,41 @@ func TestSearch__extractSearchLimit(t *testing.T) {
 		t.Errorf("got limit of %d", limit)
 	}
 }
+
+func TestSearch__readDate(t *testing.T) {
+	cases := []struct {
+		value string
+		want  string
+	}{
+		{"120418", "2018-12-04"},   // FedACH change date (MMDDYY)
+		{"010218", "2018-01-02"},   // FedACH change date (MMDDYY)
+		{"122415", "2015-12-24"},   // FedACH change date (MMDDYY)
+		{"20040910", "2004-09-10"}, // Fedwire date of last revision (YYYYMMDD)
+	}
+	for _, tc := range cases {
+		got, err := readDate(tc.value)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.value, err)
+		}
+		if d := got.Format("2006-01-02"); d != tc.want {
+			t.Errorf("%s: got %s, expected %s", tc.value, d, tc.want)
+		}
+	}
+}
+
+func TestSearcher_precomputeACHStats(t *testing.T) {
+	s := searcher{}
+	if err := s.helperLoadFEDACHFile(t); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.precomputeACHStats(); err != nil {
+		t.Fatal(err)
+	}
+	if s.achStats.Records != 18198 {
+		t.Errorf("got %d records", s.achStats.Records)
+	}
+	// The newest change date in FedACHdir.txt is 120418 (December 4, 2018)
+	if d := s.achStats.Latest.Format("2006-01-02"); d != "2018-12-04" {
+		t.Errorf("got latest %s, expected 2018-12-04", d)
+	}
+}

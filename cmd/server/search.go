@@ -102,7 +102,9 @@ func (s *searcher) warnIfDataStale(logger log.Logger) {
 }
 
 var (
-	acceptedDateFormats = []string{"060102", "010206", "20060102"}
+	// FedACH change dates are MMDDYY, so try that before YYMMDD. Many MMDDYY
+	// values (e.g. 120418) also parse as YYMMDD and would be read as the wrong date.
+	acceptedDateFormats = []string{"010206", "060102", "20060102"}
 )
 
 func readDate(value string) (tt time.Time, err error) {
