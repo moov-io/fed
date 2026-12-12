@@ -331,3 +331,26 @@ func TestInspectFRBListPlaintext(t *testing.T) {
 		t.Errorf("plaintext should be ignored, got code=%d count=%d", code, count)
 	}
 }
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestClient_GetListWrapsRequestError(t *testing.T) {
+	errBoom := errors.New("boom")
+
+	client, err := NewClient(&ClientOpts{
+		HTTPClient: &http.Client{
+			Transport: roundTripFunc(func(*http.Request) (*http.Response, error) { return nil, errBoom }),
+		},
+		RoutingNumber: "123456789",
+		DownloadCode:  "a1b2c3d4",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := client.GetList("fedach"); !errors.Is(err, errBoom) {
+		t.Errorf("expected the request error to be wrapped, got: %v", err)
+	}
+}

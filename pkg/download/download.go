@@ -98,12 +98,12 @@ func firstNonEmpty(values ...string) string {
 func (c *Client) GetList(listName string) (io.Reader, error) {
 	where, err := url.Parse(fmt.Sprintf(c.downloadURL, listName))
 	if err != nil {
-		return nil, fmt.Errorf("url: %v", err)
+		return nil, fmt.Errorf("url: %w", err)
 	}
 
 	req, err := http.NewRequest("GET", where.String(), nil)
 	if err != nil {
-		return nil, fmt.Errorf("building %s url: %v", listName, err)
+		return nil, fmt.Errorf("building %s url: %w", listName, err)
 	}
 
 	if c.downloadCode != "" && c.routingNumber != "" {
@@ -114,7 +114,7 @@ func (c *Client) GetList(listName string) (io.Reader, error) {
 	// perform our request
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("http get: %v", err)
+		return nil, fmt.Errorf("http get: %w", err)
 	}
 	if resp != nil && resp.Body != nil {
 		defer resp.Body.Close()
@@ -130,7 +130,7 @@ func (c *Client) GetList(listName string) (io.Reader, error) {
 
 	var out bytes.Buffer
 	if n, err := io.Copy(&out, resp.Body); n == 0 || err != nil {
-		return nil, fmt.Errorf("copying n=%d: %v", n, err)
+		return nil, fmt.Errorf("copying n=%d: %w", n, err)
 	}
 	if out.Len() == 0 {
 		return nil, nil
