@@ -1,5 +1,5 @@
 # Step one: build scapresults
-FROM registry.access.redhat.com/ubi9/go-toolset as builder
+FROM registry.access.redhat.com/ubi9/go-toolset AS builder
 COPY go.mod go.mod
 COPY go.sum go.sum
 COPY *.go ./

@@ -1,3 +1,21 @@
+## Unreleased
+
+IMPROVEMENTS
+
+- cmd/server: pick the file in `INITIAL_DATA_DIRECTORY` by the documented name order, and log the file that is used. The Fedwire order is now `fpddir.txt`, `fpddir.json`, `fedwire.txt`, `fedwire.json`. Before, Fed used the first matching file in the directory listing.
+- cmd/server: print the path of the file in use in the stale data warning
+- cmd/server: exit at startup when only one of `FRB_ROUTING_NUMBER` and `FRB_DOWNLOAD_CODE` is set. A setup with only one of them used to start with the files from `*_DATA_PATH`.
+- cmd/server: exit with status 1 when the HTTP server cannot listen, and log startup errors at the error level
+- docs: add the data, Docker Compose, Kubernetes, Cloud Run (Artifact Registry) and operations guides, and fix links
+
+## v0.16.4 (Released 2026-12-10)
+
+BUILD
+
+- Set the version from the git tag at build time (#505)
+- Remove the deprecated `PreferServerCipherSuites` TLS setting. Go ignores it, so the behavior does not change (#510)
+- Update the Go dependencies and the Go toolchain directive (#509, #511, #512)
+
 ## v0.16.3 (Released 2026-12-02)
 
 BUILD

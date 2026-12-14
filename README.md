@@ -41,8 +41,11 @@ The data and formats in this repository represent a compilation of **FedWire** a
     - [Binary](#binary-distribution)
     - [Build from source](#build-from-source)
     - [Docker](#docker) ([Config](#configuration-settings))
+      - [Using current data with Docker](#using-current-data-with-docker)
+    - [Search the API](#search-the-api)
     - [Web UI](#webui)
     - [Google Cloud](#google-cloud-run) ([Config](#configuration-settings))
+    - [Operating Fed](#operating-fed)
     - [Data persistence](#data-persistence)
   - [As a Go module](#go-library)
 - [Learn about Fed services participation](#learn-about-fed-services-participation)
@@ -113,7 +116,8 @@ Run the binary from a source checkout (so the bundled `data/` files are present)
 # or point at files you have downloaded
 FEDACH_DATA_PATH=/path/to/FedACHdir.txt FEDWIRE_DATA_PATH=/path/to/fpddir.txt ./fed-linux-amd64
 
-# or a directory containing one of the expected filenames
+# or a directory containing one of the expected filenames (Fed uses the first name
+# in the order listed under "Using current data with Docker")
 INITIAL_DATA_DIRECTORY=/path/to/dir ./fed-linux-amd64
 
 # or download current files from FRB eServices
@@ -137,7 +141,7 @@ make build
 
 #### Docker
 
-We publish a [public Docker image `moov/fed`](https://hub.docker.com/r/moov/fed/) from Docker Hub or use this repository. No configuration is required to serve on `:8086` and metrics at `:9096/metrics` in Prometheus format. We also have Docker images for [OpenShift](https://quay.io/repository/moov/fed?tab=tags) published as `quay.io/moov/fed`.
+We publish a [public Docker image `moov/fed`](https://hub.docker.com/r/moov/fed/) from Docker Hub or build the image from this repository. No configuration is required to serve on `:8086` and metrics at `:9096/metrics` in Prometheus format. We also have Docker images for [OpenShift](https://quay.io/repository/moov/fed?tab=tags) published as `quay.io/moov/fed`.
 
 Pull & start the Docker image:
 ```
@@ -145,17 +149,114 @@ docker pull moov/fed:latest
 docker run -p 8086:8086 -p 9096:9096 moov/fed:latest
 ```
 
-### WebUI
+That image serves the bundled 2018 files. See [Using current data with Docker](#using-current-data-with-docker) to serve current data. For production, pin an image tag such as `moov/fed:v0.16.4` instead of `latest`.
 
-With the release of `v0.14.1` Moov Fed contains a builtin Web UI that's hosted from the Go binary / Docker image.
+To build the image from a checkout of this repository, run `docker build`. Use `--build-arg VERSION` to set the version that the server reports. A build without it reports `dev`.
 
-#### **ACH routing number example**
+```
+docker build -t fed --build-arg VERSION=v0.16.4 .
+docker run -p 8086:8086 -p 9096:9096 fed
+```
+
+`Dockerfile-openshift` builds the image that we publish as `quay.io/moov/fed`.
+
+The `moov/fedtest` image checks that a running Fed server answers a search. It calls the ACH and Wire search routes and prints `[SUCCESS]` for each one that works:
+
+```
+docker run --network host moov/fedtest -address http://localhost:8086 -routing-number 273976369
+```
+
+##### Using current data with Docker
+
+The image has the bundled 2018 files in `/data/fed`, and it sets these environment variables:
+
+```
+FEDACH_DATA_PATH=/data/fed/FedACHdir.txt
+FEDWIRE_DATA_PATH=/data/fed/fpddir.txt
+```
+
+So a container that you start with no other settings serves the old 2018 data. To serve current data, put your files in a directory on the host, mount the directory in the container, and set `INITIAL_DATA_DIRECTORY` to the mount path:
+
+```
+docker run -p 8086:8086 -p 127.0.0.1:9096:9096 \
+  -v ./current:/fed-data:ro \
+  -e INITIAL_DATA_DIRECTORY=/fed-data \
+  moov/fed:latest
+```
+
+The directory must hold a file with one of the expected names. For each list, Fed uses the first name in this order that exists in the directory (the other files are ignored, and the server logs the file that it chose):
+
+| List | File names, in order of precedence |
+|------|------------------------------------|
+| FedACH | `FedACHdir.txt`, `fedachdir.json`, `fedach.txt`, `fedach.json` |
+| Fedwire | `fpddir.txt`, `fpddir.json`, `fedwire.txt`, `fedwire.json` |
+
+The server logs the chosen file at startup, for example `using /fed-data/FedACHdir.txt from INITIAL_DATA_DIRECTORY`.
+
+The same setup with Docker Compose (the repository has a [`docker-compose.yml`](https://github.com/moov-io/fed/blob/master/docker-compose.yml) that you can start from):
+
+```yaml
+services:
+  fed:
+    image: moov/fed:latest
+    ports:
+      - "8086:8086"
+      - "127.0.0.1:9096:9096"
+    environment:
+      INITIAL_DATA_DIRECTORY: /fed-data
+    volumes:
+      - ./current:/fed-data:ro
+```
+
+```
+docker compose up -d
+```
+
+You can also mount your files over `/data/fed` with the names `FedACHdir.txt` and `fpddir.txt`, or point `FEDACH_DATA_PATH` and `FEDWIRE_DATA_PATH` at your files.
+
+To download the files from Federal Reserve eServices when the container starts, set the download credentials instead of a volume (see [Federal Reserve eServices download code](#federal-reserve-eservices-download-code)). Both values are required:
+
+```
+docker run -p 8086:8086 -p 127.0.0.1:9096:9096 \
+  -e FRB_ROUTING_NUMBER=123456780 \
+  -e FRB_DOWNLOAD_CODE=<download-code> \
+  moov/fed:latest
+```
+
+In Compose, put the same two variables in `environment:`.
+
+Fed reads the data one time, when it starts. **Restart the container to reload** a new file or to download a new copy:
+
+```
+docker restart <container>
+# or, with Compose
+docker compose restart fed
+```
+
+If the data is older than one year, the server logs a warning at startup that has the path of the file in use, for example `FedACH data is stale: latest record date is 2018-11-30; replace /fed-data/FedACHdir.txt with a current directory file`.
+
+To run Fed with Docker Compose, use [`docker-compose.yml`](./docker-compose.yml) (the service is named `fed`):
+
+```
+docker compose up -d
+curl localhost:8086/ping
+docker compose down
+```
+
+#### Search the API
+
+Start the server, then call the search routes on port `8086`. The `routingNumber` parameter takes 9 digits for an exact match. A value of 2 to 8 digits works in one of two ways. When `routingNumber` is the only search parameter (with or without `limit`), Fed ranks the routing numbers by how close they are to your value (Jaro-Winkler similarity, which favors numbers that start with the same digits) and returns the closest ones first, so a result is not guaranteed to start with your digits. When you combine it with `name`, Fed first finds the institutions that match the name, and then keeps only the ones whose routing number starts with your digits. A search that combines `routingNumber` with `state`, `city` or `postalCode` but has no `name` returns no participants, so add a `name` to a combined search. A search returns up to 100 results by default. Use `limit` to change that (the largest value is 500). For example, `?routingNumber=12345` and `?state=IA` each return 100 results.
+
+A search with no match returns HTTP 200 with only the `stats` field.
+
+##### **ACH routing number example**
 
 Fed can be used to look up Financial Institutions for Automated Clearing House ([ACH](https://en.wikipedia.org/wiki/Automated_Clearing_House)) transfers by their routing number (`?routingNumber=...`):
 
 ```
 curl "localhost:8086/fed/ach/search?routingNumber=273976369"
 ```
+
 ```
 {
   "achParticipants": [
@@ -189,13 +290,14 @@ curl "localhost:8086/fed/ach/search?routingNumber=273976369"
 
 A name search (`?name=Veridian&limit=1`) returns routing number `073983141` in the bundled 2018 data — Veridian has more than one routing number. See [docs/usage-binary.md](./docs/usage-binary.md).
 
-#### **Wire routing number example**
+##### **Wire routing number example**
 
 Fed can be used to look up Financial Institutions for [Fedwire](https://en.wikipedia.org/wiki/Fedwire) messages by their routing number (`?routingNumber=...`):
 
 ```
 curl "localhost:8086/fed/wire/search?routingNumber=273976369"
 ```
+
 ```
 {
   "wireParticipants": [
@@ -221,6 +323,10 @@ curl "localhost:8086/fed/wire/search?routingNumber=273976369"
 }
 ```
 
+#### WebUI
+
+With the release of `v0.14.1` Moov Fed contains a builtin Web UI that's hosted from the Go binary / Docker image. Open [localhost:8086](http://localhost:8086) after you start the server. `BASE_PATH` moves the Web UI to another path. It does not move the API (see [Configuration settings](#configuration-settings)).
+
 ### Google Cloud Run
 
 To get started in a hosted environment you can deploy this project to the Google Cloud Platform.
@@ -230,24 +336,41 @@ From your [Google Cloud dashboard](https://console.cloud.google.com/home/dashboa
 moov-fed-demo
 ```
 
-Enable the [Container Registry](https://cloud.google.com/container-registry) API for your project and associate a [billing account](https://cloud.google.com/billing/docs/how-to/manage-billing-account) if needed. Then, open the Cloud Shell terminal and run the following Docker commands, substituting your unique project ID:
+Enable the [Artifact Registry](https://cloud.google.com/artifact-registry/docs/docker/store-docker-container-images) and Cloud Run APIs for your project and associate a [billing account](https://cloud.google.com/billing/docs/how-to/manage-billing-account) if needed. Then, open the Cloud Shell terminal and run the following commands, substituting your unique project ID and a region close to you (for example `us-central1`):
 
 ```
+gcloud services enable artifactregistry.googleapis.com run.googleapis.com
+
+gcloud artifacts repositories create moov \
+  --repository-format=docker \
+  --location=us-central1 \
+  --description="Docker images"
+
+gcloud auth configure-docker us-central1-docker.pkg.dev
+
 docker pull moov/fed
-docker tag moov/fed gcr.io/<PROJECT-ID>/fed
-docker push gcr.io/<PROJECT-ID>/fed
+docker tag moov/fed us-central1-docker.pkg.dev/<PROJECT-ID>/moov/fed
+docker push us-central1-docker.pkg.dev/<PROJECT-ID>/moov/fed
 ```
 
-Deploy the container to Cloud Run:
+Deploy the container to Cloud Run. Fed listens on port `8086`, so set `--port 8086`:
 ```
-gcloud run deploy --image gcr.io/<PROJECT-ID>/fed --port 8086
+gcloud run deploy fed --image us-central1-docker.pkg.dev/<PROJECT-ID>/moov/fed --port 8086 --region us-central1
 ```
 
-Select your target platform to `1`, service name to `fed`, and region to the one closest to you (enable Google API service if a prompt appears). Upon a successful build you will be given a URL where the API has been deployed:
+You can also deploy the public image directly, without a copy in Artifact Registry:
+
+```
+gcloud run deploy fed --image docker.io/moov/fed:v0.16.4 --port 8086 --region us-central1
+```
+
+Upon a successful deploy you will be given a URL where the API has been deployed:
 
 ```
 https://YOUR-FED-APP-URL.a.run.app
 ```
+
+The service serves the bundled 2018 data unless you set the data variables. To serve current data, set `FRB_ROUTING_NUMBER` and `FRB_DOWNLOAD_CODE` (for example with `--set-env-vars`, or better, with `--set-secrets` for the download code) or mount a volume and set `INITIAL_DATA_DIRECTORY`. See [Using current data with Docker](#using-current-data-with-docker) and [Operating Fed](#operating-fed).
 
 Now you can ping the server:
 ```
@@ -264,9 +387,9 @@ PONG
 |-----------------------------|-------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------|
 | `FEDACH_DATA_PATH`          | Filepath to FedACH data file                                                                          | `./data/FedACHdir.txt`                                                                                                    |
 | `FEDWIRE_DATA_PATH`         | Filepath to Fedwire data file                                                                         | `./data/fpddir.txt`                                                                                                       |
-| `INITIAL_DATA_DIRECTORY`    | Directory of files to be used instead of downloading or `*_DATA_PATH` variables.                      | ACH: FedACHdir.txt, fedachdir.json, fedach.txt, fedach.json<br />Wire: fpddir.json, fpddir.txt, fedwire.txt, fedwire.json |
-| `FRB_ROUTING_NUMBER`        | Federal Reserve Board eServices (ABA) routing number used to download FedACH and FedWire files        | Empty                                                                                                                     |
-| `FRB_DOWNLOAD_CODE`         | Federal Reserve Board eServices download code used to download FedACH and FedWire files. A bad code typically returns HTTP 200 with `"response":{"code":202}` and an empty list. | Empty                                                                                                                     |
+| `INITIAL_DATA_DIRECTORY`    | Directory of files to be used instead of downloading or `*_DATA_PATH` variables. For each list, the first name that exists is used, in this order. | ACH: FedACHdir.txt, fedachdir.json, fedach.txt, fedach.json<br />Wire: fpddir.txt, fpddir.json, fedwire.txt, fedwire.json |
+| `FRB_ROUTING_NUMBER`        | Federal Reserve Board eServices (ABA) routing number used to download FedACH and FedWire files. Must be set with `FRB_DOWNLOAD_CODE`. | Empty                                                                                                                     |
+| `FRB_DOWNLOAD_CODE`         | Federal Reserve Board eServices download code used to download FedACH and FedWire files. A bad code typically returns HTTP 200 with `"response":{"code":202}` and an empty list. Must be set with `FRB_ROUTING_NUMBER`. | Empty                                                                                                                     |
 | `FRB_DOWNLOAD_URL_TEMPLATE` | URL Template for downloading files from alternate source                                              | `https://frbservices.org/EPaymentsDirectory/directories/%s?format=json`                                                   |
 | `LOG_FORMAT`                | Format for logging lines to be written as.                                                            | Options: `json`, `plain` - Default: `plain`                                                                               |
 | `HTTP_BIND_ADDRESS`         | Address for Fed to bind its HTTP server on. This overrides the command-line flag `-http.addr`.        | Default: `:8086`                                                                                                          |
@@ -275,7 +398,44 @@ PONG
 | `HTTP_ADMIN_PPROF_SECRET`   | Optional bearer token required for pprof when it is enabled.                                          | Empty                                                                                                                     |
 | `HTTPS_CERT_FILE`           | Filepath containing a certificate intermediate chain to be served by the HTTP server.                 | Empty                                                                                                                     |
 | `HTTPS_KEY_FILE`            | Filepath of a private key matching the leaf certificate from `HTTPS_CERT_FILE`.                       | Empty                                                                                                                     |
-| `BASE_PATH`                 | HTTP path to serve the API and web UI from.                                                           | `/`                                                                                                                       |
+| `BASE_PATH`                 | Path to serve the Web UI from. This moves only the Web UI. The API stays at `/fed/ach/search`, `/fed/wire/search` and `/ping`. | `/`                                                                                                                       |
+
+### Operating Fed
+
+#### Where the data comes from
+
+When Fed starts, it picks the source for the FedACH list and for the Fedwire list. It checks the sources in this order and uses the first one that applies:
+
+1. `INITIAL_DATA_DIRECTORY`. Fed uses the first file name from the [list of names](#using-current-data-with-docker) that exists in the directory. If the directory does not exist or has none of the names, Fed goes to the next source.
+2. A download from Federal Reserve eServices, when `FRB_ROUTING_NUMBER` and `FRB_DOWNLOAD_CODE` are set. (Setting `FRB_DOWNLOAD_URL_TEMPLATE` also starts a download.) If the download fails, Fed exits. It does not fall back to the files.
+3. The files at `FEDACH_DATA_PATH` and `FEDWIRE_DATA_PATH`. The defaults are `./data/FedACHdir.txt` and `./data/fpddir.txt`, and the Docker images set them to `/data/fed/FedACHdir.txt` and `/data/fed/fpddir.txt`.
+
+If only one of `FRB_ROUTING_NUMBER` and `FRB_DOWNLOAD_CODE` is set, Fed exits at startup with an error, even when `INITIAL_DATA_DIRECTORY` has the files. Set both values or neither.
+
+The server logs the file it uses. A file is read one time, at startup. Fed has no reload: restart the process or container to load a changed file or to download the directory again.
+
+#### Health checks, version and metrics
+
+The admin server listens on port `9096` and has these routes:
+
+| Route | Description |
+|-------|-------------|
+| `GET /live` | Returns HTTP 200 with an empty body. |
+| `GET /ready` | Returns HTTP 200 with an empty body. |
+| `GET /version` | Returns the version of the server, for example `v0.16.4`. |
+| `GET /metrics` | Prometheus metrics. |
+
+`/live` and `/ready` do not check the HTTP server on port `8086`. They return HTTP 200 while the process runs, including while it still loads the data. To check that Fed can answer searches, use `GET /ping` on port `8086`. It returns `PONG` after the data is loaded and the HTTP server is listening.
+
+The `moov/fed` image is built `FROM scratch`, so it has no shell and no `curl`. A Docker `HEALTHCHECK` that runs a command in the container cannot work, and the image does not set one. Use a check from outside the container, such as a Kubernetes `httpGet` probe (see [Kubernetes](./docs/kubernetes.md)) or a monitor that calls `/ping`.
+
+#### Admin port security
+
+The admin port serves metrics and, by default, Go pprof profiling routes (`/debug/pprof/`). Do not publish port `9096` on a public network. In Docker, bind it to the loopback address (`-p 127.0.0.1:9096:9096`) or leave it unpublished and let your metrics system reach it on the container network. Turn off pprof with `HTTP_ADMIN_PPROF_ENABLED=false`. If you need pprof, set `HTTP_ADMIN_PPROF_ENABLED=true` and `HTTP_ADMIN_PPROF_SECRET`. The secret protects the pprof routes only when `HTTP_ADMIN_PPROF_ENABLED` is set. When the variable is unset, pprof is on and the secret is not used.
+
+#### Startup errors
+
+Fed writes a startup error that stops the server (a bad data file, a failed download, a partial FRB setting) at `level=error` and exits with status 1. Fed also exits with status 1 when the HTTP server cannot listen, for example when the port is already in use.
 
 ### Data persistence
 By design, Fed  **does not persist** (save) any data about the search queries created. The only storage occurs in memory of the process and upon restart Fed will have no files or data saved. Also, no in-memory encryption of the data is performed.
@@ -332,7 +492,6 @@ To call a running HTTP server from Go, use the generated client (`github.com/moo
 ## Learn about Fed services participation
 - [Intro to Fedwire](https://www.frbservices.org/wp-content/uploads/funds.pdf)
 - [Intro to FedACH](https://www.frbservices.org/wp-content/uploads/ach-product-sheet.pdf)
-- [U.S. Department of the Treasury FAQ](https://www.treasury.gov/resource-center/faqs/Sanctions/Pages/faq_general.aspx#basic)
 - [State and Territory Abbreviations](./docs/Fed_STATE_CODES.md)
 - [Fedwire Directory File Format](./docs/fpddir_FORMAT.md)
 - [FedACH Directory File Format](./docs/FEDACHDIR_FORMAT.MD)

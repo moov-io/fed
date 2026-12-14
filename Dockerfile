@@ -1,6 +1,6 @@
-FROM golang:1.27 as builder
+FROM golang:1.27 AS builder
 WORKDIR /go/src/github.com/moov-io/fed
-RUN apt-get update && apt-get install make gcc g++
+RUN apt-get update && apt-get install -y make gcc g++
 COPY . .
 ARG VERSION=dev
 RUN make build VERSION=${VERSION}

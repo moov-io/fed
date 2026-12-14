@@ -19,8 +19,8 @@ problem opening ./data/FedACHdir.txt: open ./data/FedACHdir.txt: no such file or
 Run it from a source checkout (the repository includes `data/FedACHdir.txt` and `data/fpddir.txt`), or set one of the following:
 
 - `FEDACH_DATA_PATH` and `FEDWIRE_DATA_PATH` — paths to the directory files (defaults: `./data/FedACHdir.txt` and `./data/fpddir.txt`)
-- `INITIAL_DATA_DIRECTORY` — a directory that contains one of the expected names (`FedACHdir.txt`, `fedachdir.json`, `fedach.txt`, `fedach.json` for ACH; `fpddir.txt`, `fpddir.json`, `fedwire.txt`, `fedwire.json` for Wire)
-- `FRB_ROUTING_NUMBER` and `FRB_DOWNLOAD_CODE` — download current files from Federal Reserve eServices (see [Getting current directory data](/#getting-current-directory-data) in the project README)
+- `INITIAL_DATA_DIRECTORY` — a directory that contains one of the expected names (`FedACHdir.txt`, `fedachdir.json`, `fedach.txt`, `fedach.json` for ACH; `fpddir.txt`, `fpddir.json`, `fedwire.txt`, `fedwire.json` for Wire). Fed uses the first name in that order that exists in the directory and logs the file it chose
+- `FRB_ROUTING_NUMBER` and `FRB_DOWNLOAD_CODE` — download current files from Federal Reserve eServices (see [Getting current directory data](https://github.com/moov-io/fed#getting-current-directory-data) in the project README)
 
 The bundled files are from 2018. The server logs a warning at startup when the latest record date is more than a year old.
 
@@ -39,8 +39,8 @@ ts=2026-11-15T16:05:24Z msg="search: loading ./data/FedACHdir.txt for ACH data" 
 ts=2026-11-15T16:05:24Z msg="search: loading ./data/fpddir.txt for Wire data" level=info
 ts=2026-11-15T16:05:24Z msg="Finished refresh of ACH data" level=info records=18198
 ts=2026-11-15T16:05:24Z msg="Finished refresh of WIRE data" level=info records=7693
-ts=2026-11-15T16:05:24Z msg="FedACH data is stale: latest record date is 2018-11-30; replace data/FedACHdir.txt with a current directory file" level=warn
-ts=2026-11-15T16:05:24Z msg="Fedwire data is stale: latest record date is 2018-12-03; replace data/fpddir.txt with a current directory file" level=warn
+ts=2026-11-15T16:05:24Z msg="FedACH data is stale: latest record date is 2018-11-30; replace ./data/FedACHdir.txt with a current directory file" level=warn
+ts=2026-11-15T16:05:24Z msg="Fedwire data is stale: latest record date is 2018-12-03; replace ./data/fpddir.txt with a current directory file" level=warn
 ts=2026-11-15T16:05:24Z msg="binding to :8086 for HTTP server" level=info
 ```
 
