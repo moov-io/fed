@@ -35,7 +35,7 @@ func fedACHDataFile(logger log.Logger) (io.Reader, error) {
 
 	file, err = attemptFileDownload(logger, "fedach")
 	if err != nil && !errors.Is(err, download.ErrMissingConfigValue) {
-		return nil, fmt.Errorf("problem downloading fedach: %v", err)
+		return nil, fmt.Errorf("problem downloading fedach: %w", err)
 	}
 
 	if file != nil {
@@ -48,7 +48,7 @@ func fedACHDataFile(logger log.Logger) (io.Reader, error) {
 
 	file, err = os.Open(path)
 	if err != nil {
-		return nil, fmt.Errorf("problem opening %s: %v", path, err)
+		return nil, fmt.Errorf("problem opening %s: %w", path, err)
 	}
 	return file, nil
 }
@@ -66,7 +66,7 @@ func fedWireDataFile(logger log.Logger) (io.Reader, error) {
 
 	file, err = attemptFileDownload(logger, "fedwire")
 	if err != nil && !errors.Is(err, download.ErrMissingConfigValue) {
-		return nil, fmt.Errorf("problem downloading fedwire: %v", err)
+		return nil, fmt.Errorf("problem downloading fedwire: %w", err)
 	}
 
 	if file != nil {
@@ -79,7 +79,7 @@ func fedWireDataFile(logger log.Logger) (io.Reader, error) {
 
 	file, err = os.Open(path)
 	if err != nil {
-		return nil, fmt.Errorf("problem opening %s: %v", path, err)
+		return nil, fmt.Errorf("problem opening %s: %w", path, err)
 	}
 	return file, nil
 }
