@@ -60,6 +60,21 @@ func TestReader_inspectInitialDataDirectory(t *testing.T) {
 	require.Equal(t, filepath.Join(dir, "fedwire.txt"), file.Name())
 }
 
+// caseSensitiveFS returns true when dir can hold two files with names that differ only in case.
+// The default file systems on macOS and Windows cannot.
+func caseSensitiveFS(t *testing.T, dir string) bool {
+	t.Helper()
+
+	probe := filepath.Join(dir, "case-probe")
+	require.NoError(t, os.Mkdir(probe, 0700))
+	require.NoError(t, os.WriteFile(filepath.Join(probe, "a"), nil, 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(probe, "A"), nil, 0600))
+
+	entries, err := os.ReadDir(probe)
+	require.NoError(t, err)
+	return len(entries) == 2
+}
+
 func TestReader_inspectInitialDataDirectoryPrecedence(t *testing.T) {
 	touch := func(t *testing.T, dir string, names ...string) {
 		t.Helper()
@@ -74,6 +89,9 @@ func TestReader_inspectInitialDataDirectoryPrecedence(t *testing.T) {
 		needles []string
 		want    string
 		ignored []string
+
+		// needsCaseSensitiveFS skips a case that writes two names that differ only in case.
+		needsCaseSensitiveFS bool
 	}{
 		{
 			desc:    "ACH txt beats json",
@@ -114,11 +132,16 @@ func TestReader_inspectInitialDataDirectoryPrecedence(t *testing.T) {
 			files:   []string{"FEDACHDIR.TXT", "FedACHdir.txt"},
 			needles: fedachFilenames,
 			want:    "FedACHdir.txt",
+
+			needsCaseSensitiveFS: true,
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.desc, func(t *testing.T) {
 			dir := t.TempDir()
+			if tc.needsCaseSensitiveFS && !caseSensitiveFS(t, dir) {
+				t.Skip("the file system ignores the case of file names")
+			}
 			touch(t, dir, tc.files...)
 
 			buf, logger := log.NewBufferLogger()
