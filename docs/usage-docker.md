@@ -113,7 +113,7 @@ docker restart <container>
 docker compose restart fed
 ```
 
-If the data is older than one year, the server logs a warning at startup that has the path of the file in use, for example `FedACH data is stale: latest record date is 2018-11-30; replace /fed-data/FedACHdir.txt with a current directory file`.
+If the data is older than one year, the server logs a warning at startup that has the path of the file in use, for example `FedACH data is stale: latest record date is 2018-12-04; replace /fed-data/FedACHdir.txt with a current directory file`.
 
 ## Docker Compose
 
@@ -167,7 +167,7 @@ curl "localhost:8086/fed/ach/search?routingNumber=273976369"
   ],
   "stats": {
     "records": 18198,
-    "latest": "2018-11-30T00:00:00Z"
+    "latest": "2018-12-04T00:00:00Z"
   }
 }
 ```

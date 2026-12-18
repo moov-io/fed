@@ -2,11 +2,27 @@
 
 IMPROVEMENTS
 
-- cmd/server: pick the file in `INITIAL_DATA_DIRECTORY` by the documented name order, and log the file that is used. The Fedwire order is now `fpddir.txt`, `fpddir.json`, `fedwire.txt`, `fedwire.json`. Before, Fed used the first matching file in the directory listing.
-- cmd/server: print the path of the file in use in the stale data warning
-- cmd/server: exit at startup when only one of `FRB_ROUTING_NUMBER` and `FRB_DOWNLOAD_CODE` is set. A setup with only one of them used to start with the files from `*_DATA_PATH`.
-- cmd/server: exit with status 1 when the HTTP server cannot listen, and log startup errors at the error level
-- docs: add the data, Docker Compose, Kubernetes, Cloud Run (Artifact Registry) and operations guides, and fix links
+- cmd/server: pick the file in `INITIAL_DATA_DIRECTORY` by the documented name order, and log the file that is used. The Fedwire order is now `fpddir.txt`, `fpddir.json`, `fedwire.txt`, `fedwire.json`. Before, Fed used the first matching file in the directory listing (#516)
+- cmd/server: print the path of the file in use in the stale data warning (#516)
+- cmd/server: exit at startup when only one of `FRB_ROUTING_NUMBER` and `FRB_DOWNLOAD_CODE` is set. A setup with only one of them used to start with the files from `*_DATA_PATH` (#516)
+- cmd/server: exit with status 1 when the HTTP server cannot listen, and log startup errors at the error level (#516)
+- docs: add the data, Docker Compose, Kubernetes, Cloud Run (Artifact Registry) and operations guides, and fix links (#516)
+
+BUILD
+
+- Update `github.com/moov-io/base` to v0.69.2 (#518)
+
+## v0.16.5 (Released 2026-12-15)
+
+BUG FIXES
+
+- Apply the search limit after the filters (#513)
+- Wrap the errors in the download client and the server reader (#514)
+- Read the FedACH change dates as MMDDYY in the list statistics (#515)
+
+BUILD
+
+- Update the moov-io modules (#517)
 
 ## v0.16.4 (Released 2026-12-10)
 

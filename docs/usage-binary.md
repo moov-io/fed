@@ -39,7 +39,7 @@ ts=2026-11-15T16:05:24Z msg="search: loading ./data/FedACHdir.txt for ACH data" 
 ts=2026-11-15T16:05:24Z msg="search: loading ./data/fpddir.txt for Wire data" level=info
 ts=2026-11-15T16:05:24Z msg="Finished refresh of ACH data" level=info records=18198
 ts=2026-11-15T16:05:24Z msg="Finished refresh of WIRE data" level=info records=7693
-ts=2026-11-15T16:05:24Z msg="FedACH data is stale: latest record date is 2018-11-30; replace ./data/FedACHdir.txt with a current directory file" level=warn
+ts=2026-11-15T16:05:24Z msg="FedACH data is stale: latest record date is 2018-12-04; replace ./data/FedACHdir.txt with a current directory file" level=warn
 ts=2026-11-15T16:05:24Z msg="Fedwire data is stale: latest record date is 2018-12-03; replace ./data/fpddir.txt with a current directory file" level=warn
 ts=2026-11-15T16:05:24Z msg="binding to :8086 for HTTP server" level=info
 ```
@@ -82,7 +82,7 @@ $ curl "localhost:8086/fed/ach/search?routingNumber=273976369"
   ],
   "stats": {
     "records": 18198,
-    "latest": "2018-11-30T00:00:00Z"
+    "latest": "2018-12-04T00:00:00Z"
   }
 }
 ```
@@ -116,7 +116,7 @@ $ curl "localhost:8086/fed/ach/search?name=Veridian&limit=1"
   ],
   "stats": {
     "records": 18198,
-    "latest": "2018-11-30T00:00:00Z"
+    "latest": "2018-12-04T00:00:00Z"
   }
 }
 ```

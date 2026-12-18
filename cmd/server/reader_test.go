@@ -254,7 +254,7 @@ func TestReader__warnIfDataStalePath(t *testing.T) {
 	buf, logger := log.NewBufferLogger()
 	require.NoError(t, setupSearcher(logger, s, achFile, wireFile))
 
-	require.Contains(t, buf.String(), "FedACH data is stale: latest record date is 2018-11-30; replace "+achPath+" with a current directory file")
+	require.Contains(t, buf.String(), "FedACH data is stale: latest record date is 2018-12-04; replace "+achPath+" with a current directory file")
 	require.Contains(t, buf.String(), "Fedwire data is stale: latest record date is 2018-12-03; replace "+wirePath+" with a current directory file")
 
 	// Data that is not from a file has no path to print

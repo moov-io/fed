@@ -65,7 +65,7 @@ The Fed project implements an HTTP server and [Go library](https://pkg.go.dev/gi
 
 #### Getting current directory data
 
-The files the HTTP server loads are the plaintext (or official FRB JSON) directories in [`data/FedACHdir.txt`](./data/FedACHdir.txt) and [`data/fpddir.txt`](./data/fpddir.txt). The format of those files is documented in [`docs/FedACHdir.md`](./docs/FedACHdir.md) and [`docs/fpddir.md`](./docs/fpddir.md) (and the layout docs they link to). The copies bundled in this repository are from 2018 (latest record dates 2018-11-30 for FedACH and 2018-12-03 for Fedwire). The Federal Reserve Banks no longer publish the complete E-Payments Routing Directory on the public website (as of December 9, 2018) and licensing prevents us from distributing more recent files. The Fed still compiles this data. The server logs a warning at startup when the latest record date is more than a year old.
+The files the HTTP server loads are the plaintext (or official FRB JSON) directories in [`data/FedACHdir.txt`](./data/FedACHdir.txt) and [`data/fpddir.txt`](./data/fpddir.txt). The format of those files is documented in [`docs/FedACHdir.md`](./docs/FedACHdir.md) and [`docs/fpddir.md`](./docs/fpddir.md) (and the layout docs they link to). The copies bundled in this repository are from 2018 (latest record dates 2018-12-04 for FedACH and 2018-12-03 for Fedwire). The Federal Reserve Banks no longer publish the complete E-Payments Routing Directory on the public website (as of December 9, 2018) and licensing prevents us from distributing more recent files. The Fed still compiles this data. The server logs a warning at startup when the latest record date is more than a year old.
 
 You can retrieve current files in the official Federal Reserve plaintext or JSON formats and point Fed at them with `FEDACH_DATA_PATH`, `FEDWIRE_DATA_PATH`, or `INITIAL_DATA_DIRECTORY` (see [Configuration](#configuration-settings)).
 
@@ -233,7 +233,7 @@ docker restart <container>
 docker compose restart fed
 ```
 
-If the data is older than one year, the server logs a warning at startup that has the path of the file in use, for example `FedACH data is stale: latest record date is 2018-11-30; replace /fed-data/FedACHdir.txt with a current directory file`.
+If the data is older than one year, the server logs a warning at startup that has the path of the file in use, for example `FedACH data is stale: latest record date is 2018-12-04; replace /fed-data/FedACHdir.txt with a current directory file`.
 
 To run Fed with Docker Compose, use [`docker-compose.yml`](./docker-compose.yml) (the service is named `fed`):
 
@@ -283,7 +283,7 @@ curl "localhost:8086/fed/ach/search?routingNumber=273976369"
   ],
   "stats": {
     "records": 18198,
-    "latest": "2018-11-30T00:00:00Z"
+    "latest": "2018-12-04T00:00:00Z"
   }
 }
 ```
