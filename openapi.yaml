@@ -57,7 +57,7 @@ paths:
           schema:
             type: string
             example: 044112187
-          description: FEDACH Routing Number for a Financial Institution
+          description: FEDACH Routing Number for a Financial Institution. A value of 9 digits is an exact match. A value of 2 to 8 digits, used alone, returns the closest routing numbers by similarity, best match first. Used with name, it is a prefix filter on the institutions that match the name. A search that has routingNumber with state, city or postalCode but no name returns no participants.
         - name: state
           in: query
           schema:
@@ -81,7 +81,7 @@ paths:
           schema:
             type: integer
             example: 499
-          description: Maximum results returned by a search
+          description: Maximum results returned by a search. The default is 100 and the largest value is 500.
       responses:
         '200':
           description: FEDACH Participants returned from a search
@@ -126,7 +126,7 @@ paths:
           schema:
             type: string
             example: 091905114
-          description: FEDWIRE Routing Number for a Financial Institution
+          description: FEDWIRE Routing Number for a Financial Institution. A value of 9 digits is an exact match. A value of 2 to 8 digits, used alone, returns the closest routing numbers by similarity, best match first. Used with name, it is a prefix filter on the institutions that match the name. A search that has routingNumber with state or city but no name returns no participants.
         - name: state
           in: query
           schema:
@@ -144,7 +144,7 @@ paths:
           schema:
             type: integer
             example: 499
-          description: Maximum results returned by a search
+          description: Maximum results returned by a search. The default is 100 and the largest value is 500.
       responses:
         '200':
           description: FEDWIRE Participants returned from a search

@@ -31,6 +31,11 @@ type searcher struct {
 	achStats  ListStats
 	wireStats ListStats
 
+	// achSource and wireSource are the file paths the data was read from.
+	// They are empty when the data did not come from a file.
+	achSource  string
+	wireSource string
+
 	logger log.Logger
 }
 
@@ -94,11 +99,20 @@ func (s *searcher) warnIfDataStale(logger log.Logger) {
 	}
 	cutoff := time.Now().AddDate(-1, 0, 0)
 	if !s.achStats.Latest.IsZero() && s.achStats.Latest.Before(cutoff) {
-		logger.Warn().Logf("FedACH data is stale: latest record date is %s; replace data/FedACHdir.txt with a current directory file", s.achStats.Latest.Format("2006-01-02"))
+		logger.Warn().Logf("FedACH data is stale: latest record date is %s; %s", s.achStats.Latest.Format("2006-01-02"), staleAdvice(s.achSource))
 	}
 	if !s.wireStats.Latest.IsZero() && s.wireStats.Latest.Before(cutoff) {
-		logger.Warn().Logf("Fedwire data is stale: latest record date is %s; replace data/fpddir.txt with a current directory file", s.wireStats.Latest.Format("2006-01-02"))
+		logger.Warn().Logf("Fedwire data is stale: latest record date is %s; %s", s.wireStats.Latest.Format("2006-01-02"), staleAdvice(s.wireSource))
 	}
+}
+
+// staleAdvice tells the operator what to replace. The path is the file the
+// data was read from, which is empty when the data was downloaded.
+func staleAdvice(path string) string {
+	if path == "" {
+		return "use a current directory file or check the FRB download"
+	}
+	return fmt.Sprintf("replace %s with a current directory file", path)
 }
 
 var (

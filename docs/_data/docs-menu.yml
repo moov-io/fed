@@ -34,5 +34,7 @@
   items:
     - name: Kubernetes
       link: /kubernetes/
+    - name: Operating Fed
+      link: /operating-fed/
     - name: Prometheus metrics
       link: /prometheus/

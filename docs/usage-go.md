@@ -68,7 +68,7 @@ func main() {
 }
 ```
 
-`ACHDictionary.RoutingNumberSearch(prefix, limit)` searches by routing-number prefix (at least the first two digits). `WIREDictionary` has the same methods for Fedwire participants.
+`ACHDictionary.RoutingNumberSearch(prefix, limit)` takes at least the first two digits of a routing number. A 9-digit value is an exact match. A shorter value returns the closest routing numbers by similarity, best match first (it is not a strict prefix filter). `WIREDictionary` has the same methods for Fedwire participants.
 
 ## HTTP client
 

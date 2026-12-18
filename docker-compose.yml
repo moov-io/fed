@@ -1,7 +1,11 @@
-version: '3'
 services:
-  watchman:
+  fed:
     image: moov/fed:latest
     ports:
       - "8086:8086"
-      - "9096:9096"
+      - "9096:9096" # the admin port has metrics and pprof; use "127.0.0.1:9096:9096" if the host is reachable from other networks
+    # To serve current data, uncomment these lines and put your files in ./current
+    # environment:
+    #   INITIAL_DATA_DIRECTORY: /fed-data
+    # volumes:
+    #   - ./current:/fed-data:ro

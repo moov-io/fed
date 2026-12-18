@@ -49,6 +49,11 @@ func main() {
 	}
 	logger.Info().Logf("Starting fed server version %s", fed.Version)
 
+	if err := validateFRBConfig(); err != nil {
+		logger.Error().LogErrorf("invalid configuration: %v", err)
+		os.Exit(1)
+	}
+
 	// Channel for errors
 	errs := make(chan error)
 
@@ -102,7 +107,7 @@ func main() {
 		Pprof: adminPprofFromEnv(),
 	})
 	if err != nil {
-		logger.LogErrorf("problem creating admin server: %v", err)
+		logger.Error().LogErrorf("problem creating admin server: %v", err)
 		os.Exit(1)
 	}
 	adminServer.AddVersionHandler(fed.Version) // Setup 'GET /version'
@@ -110,7 +115,7 @@ func main() {
 		logger.Info().Logf("listening on %s", adminServer.BindAddr())
 		if err := adminServer.Listen(); err != nil {
 			err = fmt.Errorf("problem starting admin http: %v", err)
-			logger.Logf("admin: %v", err)
+			logger.Error().Logf("admin: %v", err)
 			errs <- err
 		}
 	}()
@@ -121,17 +126,17 @@ func main() {
 
 	fedACHData, err := fedACHDataFile(logger)
 	if err != nil {
-		logger.LogErrorf("problem downloading FedACH: %v", err)
+		logger.Error().LogErrorf("problem downloading FedACH: %v", err)
 		os.Exit(1)
 	}
 	fedWireData, err := fedWireDataFile(logger)
 	if err != nil {
-		logger.LogErrorf("problem downloading FedWire: %v", err)
+		logger.Error().LogErrorf("problem downloading FedWire: %v", err)
 		os.Exit(1)
 	}
 
 	if err := setupSearcher(logger, searcher, fedACHData, fedWireData); err != nil {
-		logger.Logf("read: %v", err)
+		logger.Error().LogErrorf("read: %v", err)
 		os.Exit(1)
 	}
 
@@ -144,16 +149,10 @@ func main() {
 
 	// Start business logic HTTP server
 	go func() {
-		if certFile, keyFile := os.Getenv("HTTPS_CERT_FILE"), os.Getenv("HTTPS_KEY_FILE"); certFile != "" && keyFile != "" {
-			logger.Logf("binding to %s for secure HTTP server", *httpAddr)
-			if err := serve.ListenAndServeTLS(certFile, keyFile); err != nil {
-				logger.Logf("listen: %v", err)
-			}
-		} else {
-			logger.Logf("binding to %s for HTTP server", *httpAddr)
-			if err := serve.ListenAndServe(); err != nil {
-				logger.Logf("listen: %v", err)
-			}
+		certFile, keyFile := os.Getenv("HTTPS_CERT_FILE"), os.Getenv("HTTPS_KEY_FILE")
+		if err := listenAndServe(logger, serve, certFile, keyFile); err != nil {
+			logger.Error().LogErrorf("listen: %v", err)
+			errs <- err
 		}
 	}()
 
@@ -163,6 +162,24 @@ func main() {
 		logger.Logf("exit: %v", err)
 		os.Exit(1)
 	}
+}
+
+// listenAndServe runs the HTTP server until it stops. It returns an error when
+// the server fails, for example when the address is already in use, and nil
+// after a shutdown.
+func listenAndServe(logger log.Logger, serve *http.Server, certFile, keyFile string) error {
+	var err error
+	if certFile != "" && keyFile != "" {
+		logger.Logf("binding to %s for secure HTTP server", serve.Addr)
+		err = serve.ListenAndServeTLS(certFile, keyFile)
+	} else {
+		logger.Logf("binding to %s for HTTP server", serve.Addr)
+		err = serve.ListenAndServe()
+	}
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
 }
 
 func addPingRoute(r *mux.Router) {
