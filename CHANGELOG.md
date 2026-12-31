@@ -1,3 +1,10 @@
+## v0.16.8 (Released 2026-12-31)
+
+BUILD
+
+- Update `github.com/moov-io/base` to v0.69.4 (#526)
+- Update documentation dependencies (#523, #525, #527) and GitHub Actions workflows (#524)
+
 ## Unreleased
 
 IMPROVEMENTS
